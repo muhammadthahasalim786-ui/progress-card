@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Academic Excellence Dashboard</title>
+    <script src="https://cloudflare.com"></script>
+    <style>
+        @import url('https://googleapis.com');
+
+        :root {
+            --glass: rgba(255, 255, 255, 0.85);
+            --border: rgba(255, 255, 255, 0.4);
+            --shadow: 0 15px 35px rgba(0, 0, 0, 0.05);
+        }
+
+        body {
+            background: linear-gradient(135deg, #e0e7ff 0%, #fef2f2 50%, #f0fdf4 100%);
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            min-height: 100vh;
+            margin: 0; padding: 60px 20px;
+            color: #1e293b;
+        }
+
+        .header { text-align: center; margin-bottom: 60px; }
+        .header h1 { font-size: 3rem; font-weight: 800; margin: 0; background: linear-gradient(to right, #4f46e5, #ec4899); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 30px; max-width: 1200px; margin: auto;
+        }
+
+        .card {
+            background: var(--glass);
+            backdrop-filter: blur(15px);
+            border: 1px solid var(--border);
+            border-radius: 40px;
+            padding: 35px;
+            box-shadow: var(--shadow);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            text-align: center;
+        }
+
+        .card:hover {
+            transform: translateY(-12px);
+            box-shadow: 0 25px 50px rgba(0,0,0,0.1);
+            background: white;
+        }
+
+        .avatar-initials {
+            width: 90px; height: 90px;
+            background: linear-gradient(135deg, #6366f1, #a855f7);
+            color: white; font-size: 1.8rem; font-weight: 800;
+            display: flex; align-items: center; justify-content: center;
+            border-radius: 30px; margin: 0 auto 20px;
+            box-shadow: 0 10px 20px rgba(99, 102, 241, 0.2);
+        }
+
+        .name { font-size: 1.5rem; font-weight: 800; margin: 0; color: #0f172a; }
+        .session { font-size: 0.8rem; color: #64748b; font-weight: 600; text-transform: uppercase; margin-bottom: 25px; display: block; }
+
+        .metric-box {
+            background: #f8fafc;
+            padding: 15px; border-radius: 25px; margin-bottom: 25px;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .metric-val { font-weight: 800; color: #4f46e5; font-size: 1.2rem; }
+
+        .btn-insights {
+            background: #1e293b; color: white; border: none;
+            width: 100%; padding: 18px; border-radius: 20px;
+            font-weight: 700; cursor: pointer; transition: 0.3s;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        .btn-insights:hover { background: #4f46e5; transform: scale(1.02); }
+
+        .overlay {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(10px); z-index: 1000;
+            justify-content: center; align-items: center;
+        }
+
+        .modal {
+            background: white; width: 90%; max-width: 500px;
+            padding: 45px; border-radius: 45px; position: relative;
+            animation: popUp 0.4s ease; text-align: left;
+        }
+
+        @keyframes popUp { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+        .score-row {
+            display: flex; justify-content: space-between;
+            padding: 12px 0; border-bottom: 1px solid #f1f5f9;
+        }
+
+        .download-trigger {
+            background: #10b981; color: white; border: none;
+            width: 100%; padding: 18px; border-radius: 20px;
+            margin-top: 30px; font-weight: 800; cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>Academy Portal</h1>
+        <p>Comprehensive Academic Merit Records</p>
+    </div>
+
+    <div class="dashboard" id="grid"></div>
+
+    <div class="overlay" id="modalOverlay">
+        <div class="modal" id="printZone">
+            <div id="modalData"></div>
+            <button class="download-trigger" id="pdfBtn">Export Official PDF</button>
+            <p onclick="closeModal()" style="text-align:center; color:#94a3b8; cursor:pointer; margin-top:20px; font-weight:600;">Back to Dashboard</p>
+        </div>
+    </div>
+
+    <script>
+        // Updated data with 6 subjects
+        const students = [
+            { name: "Thaha Salim", math: 99, sci: 98, eng: 99, hist: 99, geo: 98, comp: 99, status: "Promoted" },
+            { name: "Rizan Shibrin", math: 96, sci: 94, eng: 90, hist: 99, geo: 95, comp: 98, status: "Promoted" },
+            { name: "Mushahid ek", math: 76, sci: 72, eng: 81, hist: 65, geo: 70, comp: 80, status: "Promoted" },
+            { name: "Zain M", math: 98, sci: 97, eng: 99, hist: 95, geo: 96, comp: 100, status: "Merit List" },
+            { name: "Mahir Ck", math: 85, sci: 82, eng: 84, hist: 78, geo: 80, comp: 88, status: "Promoted" },
+            { name: "Shahd Basheer", math: 91, sci: 89, eng: 93, hist: 90, geo: 91, comp: 94, status: "Merit List" },
+            { name: "Sinan TM", math: 44, sci: 55, eng: 34, hist: 52, geo: 23, comp:41, status: "Watch List" },
+            { name: "Shaham AK", math: 89, sci: 90, eng: 91, hist: 85, geo: 88, comp: 92, status: "Promoted" },
+            { name: "Amber Latheef", math: 75, sci: 78, eng: 72, hist: 70, geo: 74, comp: 76, status: "Promoted" },
+            { name: "Hanan Mishal", math: 96, sci: 98, eng: 97, hist: 94, geo: 95, comp: 99, status: "Merit List" }
+        ];
+
+        const grid = document.getElementById('grid');
+
+        students.forEach((s, i) => {
+            const initials = s.name.split(' ').map(n => n[0]).join('');
+            // Calculate Average across all 6 subjects
+            const avg = ((s.math + s.sci + s.eng + s.hist + s.geo + s.comp) / 6).toFixed(0);
+            
+            grid.innerHTML += `
+                <div class="card">
+                    <div class="avatar-initials">${initials}</div>
+                    <h2 class="name">${s.name}</h2>
+                    <span class="session">Session 2024 - 2025</span>
+                    <div class="metric-box">
+                        <span style="font-size:0.9rem; font-weight:600;">Overall Progress</span>
+                        <span class="metric-val">${avg}%</span>
+                    </div>
+                    <button class="btn-insights" onclick="openDetails(${i})">Full Performance Insights</button>
+                </div>
+            `;
+        });
+
+        function openDetails(idx) {
+            const s = students[idx];
+            const avg = ((s.math + s.sci + s.eng + s.hist + s.geo + s.comp) / 6).toFixed(1);
+            
+            document.getElementById('modalData').innerHTML = `
+                <h2 style="margin-top:0; font-size:1.8rem;">Performance Report</h2>
+                <p style="color:#6366f1; font-weight:800; font-size:1.2rem;">${s.name}</p>
+                <div class="score-row"><span>Mathematics</span><b>${s.math}</b></div>
+                <div class="score-row"><span>Science</span><b>${s.sci}</b></div>
+                <div class="score-row"><span>English</span><b>${s.eng}</b></div>
+                <div class="score-row"><span>History</span><b>${s.hist}</b></div>
+                <div class="score-row"><span>Geography</span><b>${s.geo}</b></div>
+                <div class="score-row"><span>Computing</span><b>${s.comp}</b></div>
+                <div class="score-row"><span>Final Percentage</span><b style="color:#4f46e5;">${avg}%</b></div>
+                <div class="score-row" style="border:none;"><span>Current Standing</span><b style="color:#10b981;">${s.status}</b></div>
+            `;
+            
+            document.getElementById('modalOverlay').style.display = 'flex';
+            document.getElementById('pdfBtn').onclick = () => savePDF(s.name);
+        }
+
+        function closeModal() { document.getElementById('modalOverlay').style.display = 'none'; }
+
+        function savePDF(name) {
+            const btn = document.getElementById('pdfBtn');
+            btn.style.display = 'none';
+            html2pdf().from(document.getElementById('printZone')).save(`${name}_Academic_Report.pdf`).then(() => {
+                btn.style.display = 'block';
+            });
+        }
+    </script>
+</body>
+</html>
+
+
+
+
+
+
